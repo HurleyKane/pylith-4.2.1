@@ -1,0 +1,226 @@
+#
+# This is a valgrind suppression file that should be used when using valgrind.
+#
+#  Here's an example of running valgrind:
+#
+#	cd python/dist/src
+#	valgrind --tool=memcheck --suppressions=Misc/valgrind-python.supp \
+#		./python -E -tt ./Lib/test/regrtest.py -u bsddb,network
+#
+# You must edit Objects/obmalloc.c and uncomment Py_USING_MEMORY_DEBUGGER
+# to use the preferred suppressions with Py_ADDRESS_IN_RANGE.
+#
+# If you do not want to recompile Python, you can uncomment
+# suppressions for PyObject_Free and PyObject_Realloc.
+#
+# See Misc/README.valgrind for more information.
+
+# all tool names: Addrcheck,Memcheck,cachegrind,helgrind,massif
+{
+   ADDRESS_IN_RANGE/Invalid read of size 4
+   Memcheck:Addr4
+   fun:PyObject_Free
+}
+{
+   ADDRESS_IN_RANGE/Use of uninitialised value of size 8
+   Memcheck:Value8
+   fun:PyObject_Free
+}
+{
+   ADDRESS_IN_RANGE/Conditional jump or move depends on uninitialised value(s)
+   Memcheck:Cond
+   fun:PyObject_Free
+}
+{
+   ADDRESS_IN_RANGE/Invalid read of size 4
+   Memcheck:Addr4
+   fun:PyObject_Realloc
+}
+{
+   ADDRESS_IN_RANGE/Invalid read of size 4
+   Memcheck:Value4
+   fun:PyObject_Realloc
+}
+{
+   ADDRESS_IN_RANGE/Use of uninitialised value of size 8
+   Memcheck:Value8
+   fun:PyObject_Realloc
+   ...
+}
+{
+   ADDRESS_IN_RANGE/Conditional jump or move depends on uninitialised value(s)
+   Memcheck:Cond
+   fun:PyObject_Realloc
+   ...
+}
+{
+   ADDRESS_IN_RANGE/Conditional jump or move depends on uninitialised value(s)
+   Memcheck:Cond
+   fun:__strcpy_chk
+   ...
+}
+{
+   LEAK/ompi_mpi_finalize
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   ...
+   fun:ompi_mpi_finalize
+   fun:PetscFinalize
+   fun:main
+}
+
+{
+   LEAK/calloc,PMPI_Comm_dup
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:calloc
+   fun:mca_coll_base_comm_select
+   fun:ompi_comm_activate
+   fun:ompi_comm_dup_with_info
+   fun:PMPI_Comm_dup
+}
+
+{
+   LEAK/malloc,PMPI_Comm_dup
+   Memcheck:Leak
+   match-leak-kinds: possible
+   fun:malloc
+   ...
+   fun:mca_coll_base_comm_select
+   fun:ompi_comm_activate
+   fun:ompi_comm_dup_with_info
+   fun:PMPI_Comm_dup
+}
+
+{
+   LEAK/PMPI_Init_thread
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   ...
+   fun:ompi_mpi_init
+   fun:PMPI_Init_thread
+}
+
+{
+   LEAK/mpi_init_thread
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   ...
+   fun:orte_init
+   fun:ompi_mpi_init
+}
+
+{
+   LEAK/PMPI_Init_thread
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:calloc
+   ...
+   fun:orte_init
+   fun:ompi_mpi_init
+   fun:PMPI_Init_thread
+   ...
+}
+
+{
+   LEAK/clone-malloc
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   ...
+   fun:start_thread
+   fun:clone
+   ...
+}
+
+{
+   LEAK/clone-realloc
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:realloc
+   ...
+   fun:start_thread
+   fun:clone
+   ...
+}
+
+{
+   HDF5Chunk/Use of uninitialised value of size 8
+   Memcheck:Value8
+   fun:H5D__chunk_lookup
+   fun:H5D__link_chunk_collective_io
+   fun:H5D__chunk_collective_write
+   fun:H5D__pre_write
+   fun:H5Dwrite
+   fun:VecView_MPI_HDF5
+   fun:VecView_Seq
+}
+
+{
+   LEAK/PMPI_Keyval_create
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   fun:ompi_attr_create_keyval_impl
+   fun:ompi_attr_create_keyval
+   fun:PMPI_Keyval_create
+}
+
+{
+   LEAK/PMPI_File_open
+   Memcheck:Leak
+   match-leak-kinds: definite
+   fun:malloc
+   obj:*
+   fun:check_one_component
+   fun:mca_io_base_file_select
+   fun:ompi_file_open
+   fun:PMPI_File_open
+}
+
+
+
+
+{
+   Invalid-read-size-4/Python
+   Memcheck:Addr4
+   obj:*libpython*
+}
+{
+   Invalid-read-size-8/Python
+   Memcheck:Addr8
+   obj:*libpython*
+}
+{
+   Conditional-jump/Python
+   Memcheck:Cond
+   obj:*libpython*
+}
+{
+   Uninitialized-size-8/Python
+   Memcheck:Value8
+   obj:*libpython*
+}
+{
+   Leak/Python
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   fun:malloc
+   obj:*libpython*
+}
+{
+   Leak/Python
+   Memcheck:Leak
+   match-leak-kinds: reachable
+   fun:malloc
+   fun:_PyMem_RawWcsdup
+}
+{
+   Leak/CppUnit
+   Memcheck:Leak
+   match-leak-kinds: indirect
+   fun:_Znwm
+}

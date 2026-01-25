@@ -1,0 +1,60 @@
+# =================================================================================================
+# This code is part of PyLith, developed through the Computational Infrastructure
+# for Geodynamics (https://github.com/geodynamics/pylith).
+#
+# Copyright (c) 2010-2025, University of California, Davis and the PyLith Development Team.
+# All rights reserved.
+#
+# See https://mit-license.org/ and LICENSE.md and for license information. 
+# =================================================================================================
+#
+# Cubit journal file to create a mesh where the resolution is given as
+# the field variable 'cell_size_db' in an ExodusII file. The field
+# variable is computed in a Python script based upon a spatial
+# database file.
+#
+# ----------------------------------------------------------------------
+# Generate geometry
+# ----------------------------------------------------------------------
+playback 'geometry.jou'
+
+# ----------------------------------------------------------------------
+# Create tet4 mesh with resolution dictated by 'cell_size_db'.
+# ----------------------------------------------------------------------
+volume all scheme tetmesh
+import sizing function  "mesh_cellsize.exo" block all variable "cell_size_db" time 0.0000000 
+volume all sizing function type exodus
+surface all sizing function type exodus
+curve all scheme stride
+
+# ----------------------------------------------------------------------
+# Generate the mesh
+# ----------------------------------------------------------------------
+mesh surface all
+surface all smooth scheme condition number beta 1.2 cpu 10
+smooth surface all
+mesh volume all
+
+# ----------------------------------------------------------------------
+# Smooth mesh to improve quality
+# ----------------------------------------------------------------------
+${condnum=2.0}
+${loop(4)}
+volume all smooth scheme condition number beta {condnum} cpu 2
+smooth volume all
+${condnum=condnum-0.1}
+${endloop}
+
+# ----------------------------------------------------------------------
+# Export exodus file
+# ----------------------------------------------------------------------
+export mesh "mesh_size_spatialdb.exo" dimension 3 overwrite
+
+
+# End of file
+
+
+
+
+
+
