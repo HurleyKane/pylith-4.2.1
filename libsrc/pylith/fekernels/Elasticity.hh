@@ -12,32 +12,32 @@
 #pragma once
 
 /*
- * Solution fields: [disp(dim), vel(dim, optional)]
+ * 解场： [disp(dim), vel(dim，可选)]
  *
+ * 动力学弱式：
  * \int_V \vec{\phi}_u \cdot \left( \rho \frac{\partial \vec{v}(t)}{\partial t} \right) \, dV =
  *   \int_V \vec{\phi}_u \cdot \vec{f}(t) - \nabla \vec{\phi}_u : \tensor{\sigma}(\vec{u}) \, dV +
  *   \int_{S_\tau} \vec{\phi}_u \cdot \vec{\tau}(t) \, dS.
  *
- * Kernel interface.
- *
- * @param[in] dim Spatial dimension.
- * @param[in] numS Number of registered subfields in solution field.
- * @param[in] numA Number of registered subfields in auxiliary field.
- * @param[in] sOff Offset of registered subfields in solution field [numS].
- * @param[in] sOff_x Offset of registered subfields in gradient of the solution field [numS].
- * @param[in] s Solution field with all subfields.
- * @param[in] s_t Time derivative of solution field.
- * @param[in] s_x Gradient of solution field.
- * @param[in] aOff Offset of registered subfields in auxiliary field [numA]
- * @param[in] aOff_x Offset of registered subfields in gradient of auxiliary field [numA]
- * @param[in] a Auxiliary field with all subfields.
- * @param[in] a_t Time derivative of auxiliary field.
- * @param[in] a_x Gradient of auxiliary field.
- * @param[in] t Time for residual evaluation.
- * @param[in] x Coordinates of point evaluation.
- * @param[in] numConstants Number of registered constants.
- * @param[in] constants Array of registered constants.
- * @param[out] f0 [dim].
+ * 核函数接口参数：
+ * @param[in] dim         空间维度
+ * @param[in] numS        解场已注册子场数
+ * @param[in] numA        辅助场已注册子场数
+ * @param[in] sOff        解场各子场偏移 [numS]
+ * @param[in] sOff_x      解场梯度各子场偏移 [numS]
+ * @param[in] s           解场所有子场的值
+ * @param[in] s_t         解场时间导数
+ * @param[in] s_x         解场梯度
+ * @param[in] aOff        辅助场各子场偏移 [numA]
+ * @param[in] aOff_x      辅助场梯度各子场偏移 [numA]
+ * @param[in] a           辅助场所有子场的值
+ * @param[in] a_t         辅助场时间导数
+ * @param[in] a_x         辅助场梯度
+ * @param[in] t           残差评估时间
+ * @param[in] x           积分点坐标
+ * @param[in] numConstants 已注册常量数量
+ * @param[in] constants    常量数组
+ * @param[out] f0         体力项，长度 dim
  */
 
 #include "pylith/fekernels/fekernelsfwd.hh" // forward declarations
@@ -68,17 +68,16 @@ public:
 
     };
 
-    // Interface for functions computing strain.
+    // 计算应变的函数指针接口。
     typedef void (*strainfn_type) (const StrainContext& context,
                                    pylith::fekernels::Tensor*);
-
-    // Interface for functions computing stress.
+    // 计算应力的函数指针接口。
     typedef void (*stressfn_type) (void*,
                                    const pylith::fekernels::Tensor&,
                                    const pylith::fekernels::TensorOps&,
                                    pylith::fekernels::Tensor*);
 
-    // Interface for computing traction from stress.
+    // 从应力计算牵引的函数指针接口。
     typedef void (*tractionfn_type) (const pylith::fekernels::Tensor& stress,
                                      const PylithReal n[],
                                      PylithReal traction[]);
@@ -87,8 +86,7 @@ public:
 public:
 
     // --------------------------------------------------------------------------------------------
-    /** Set strain context.
-     */
+    /** 设置应变计算所需上下文。*/
     static inline
     void setStrainContext(StrainContext* context,
                           const PylithInt dim,
@@ -99,7 +97,7 @@ public:
                           const PylithScalar s_t[],
                           const PylithScalar s_x[],
                           const PylithScalar x[]) {
-        assert(context);
+        assert(context);  // 检查 context 指针非空, debug 模式下有效
         assert(numS >= 1);
 
         const PylithInt i_disp = 0;
@@ -114,12 +112,11 @@ public:
     }
 
     // --------------------------------------------------------------------------------------------
-    /** f0 function for elasticity equation for velocity field.
+    /** f0：速度场的动量方程项（密度 * 加速度）。
      *
      * ISA PetscPointFn*
-     *
-     * Solution fields: [disp(dim), vel(dim)]
-     * Auxiliary fields: [density(1), ...]
+     * 解场： [disp(dim), vel(dim)]
+     * 辅助场： [density(1), ...]
      */
     static inline
     void f0v(const PylithInt dim,
@@ -167,7 +164,7 @@ public:
     } // f0v
 
     // --------------------------------------------------------------------------------------------
-    // f1 function for elasticity for velocity field (dynamic) and displacement field (quasi-static).
+    // f1：弹性方程中的应力梯度项（动态速度场或准静态位移场）。
     static inline
     void f1v(const StrainContext& strainContext,
              void* rheologyContext,
@@ -191,33 +188,32 @@ public:
     } // f1v
 
     // --------------------------------------------------------------------------------------------
-    /** Jf0 function for elasticity for the velocity/velocity block.
+    /** Jf0：速度-速度块的质量矩阵项（Jacobian）。
      *
      * ISA PetscJacobianFunc
-     *
-     * Solution fields: [...]
-     * Auxiliary fields: [density(1), ...]
+     * 解场： [...]
+     * 辅助场： [density(1), ...]
      */
     static inline
-    void Jf0vv(const PylithInt dim,
-               const PylithInt numS,
-               const PylithInt numA,
-               const PylithInt sOff[],
-               const PylithInt sOff_x[],
-               const PylithScalar s[],
-               const PylithScalar s_t[],
-               const PylithScalar s_x[],
-               const PylithInt aOff[],
-               const PylithInt aOff_x[],
-               const PylithScalar a[],
-               const PylithScalar a_t[],
-               const PylithScalar a_x[],
-               const PylithReal t,
-               const PylithReal s_tshift,
-               const PylithScalar x[],
-               const PylithInt numConstants,
-               const PylithScalar constants[],
-               PylithScalar Jf0[]) {
+    void Jf0vv(const PylithInt dim,              // 空间维度
+               const PylithInt numS,              // 解场已注册子场数
+               const PylithInt numA,              // 辅助场已注册子场数
+               const PylithInt sOff[],            // 解场各子场偏移 [numS]
+               const PylithInt sOff_x[],          // 解场梯度各子场偏移 [numS]
+               const PylithScalar s[],            // 解场所有子场的值
+               const PylithScalar s_t[],          // 解场时间导数
+               const PylithScalar s_x[],          // 解场梯度
+               const PylithInt aOff[],            // 辅助场各子场偏移 [numA]
+               const PylithInt aOff_x[],          // 辅助场梯度各子场偏移 [numA]
+               const PylithScalar a[],            // 辅助场所有子场的值
+               const PylithScalar a_t[],          // 辅助场时间导数
+               const PylithScalar a_x[],          // 辅助场梯度
+               const PylithReal t,                // 残差评估时间
+               const PylithReal s_tshift,         // 时间积分移位系数（用于隐式积分的 Jacobian）
+               const PylithScalar x[],            // 积分点坐标
+               const PylithInt numConstants,      // 已注册常量数量
+               const PylithScalar constants[],    // 常量数组
+               PylithScalar Jf0[]) {              // 输出：Jacobian 矩阵贡献 [dim×dim]
         const PylithInt _numA = 1;
 
         // Incoming auxiliary fields.
@@ -236,14 +232,11 @@ public:
     } // Jf0vv
 
     // --------------------------------------------------------------------------------------------
-    /** g0 function for elasticity equation with gravitational body force.
+    /** g0：仅重力体力项。
      *
      * ISA PetscPointFn*
-     *
-     * \vec{g0} = \vec{f}(t)
-     *
-     * Solution fields: []
-     * Auxiliary fields: [density, gravity_field(dim)]
+     * 解场： []
+     * 辅助场： [density, gravity_field(dim)]
      */
     static inline
     void g0v_grav(const PylithInt dim,
@@ -287,14 +280,10 @@ public:
     } // g0v_grav
 
     // --------------------------------------------------------------------------------------------
-    /** g0 function for elasticity equation with body force for the velocity field (dynamic)
-     * and the f0 function for the displacement field (quasi-static).
+    /** g0：仅外部体力项（动态速度或准静态位移）。
      *
      * ISA PetscPointFn*
-     *
-     * \vec{g0} = \vec{f}(t)
-     *
-     * Auxiliary fields: [body_force(dim)]
+     * 辅助场： [body_force(dim)]
      */
     static inline
     void g0v_bodyforce(const PylithInt dim,
@@ -334,13 +323,11 @@ public:
     } // g0v_bodyforce
 
     // --------------------------------------------------------------------------------------------
-    /** g0 function for elasticity with both gravitational and body forces for the velocity field (dynamic)
-     * and the f0 function for the displacement field (quasi-static).
+    /** g0：重力 + 外部体力的组合项。动态/准静态复用。 
      *
      * ISA PetscPointFn*
-     *
-     * Solution fields: [...]
-     * Auxiliary fields: [density(1), body_force(dim), gravity_field(dim), ...]
+     * 解场： [...]
+     * 辅助场： [density(1), body_force(dim), gravity_field(dim), ...]
      */
     static inline
     void g0v_gravbodyforce(const PylithInt dim,
@@ -385,13 +372,10 @@ public:
     } // g0v_gravbodyforce
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate deviatoric strain or stress.
-     *
-     * Order of output components.
+    /** 计算偏应变（或偏应力）：先取平均主应变再做去均值。
+     * 输出分量顺序：
      *   2D: xx, yy, zz, xy
      *   3D: xx, yy, zz, xy, yz, xz
-     *
-     * Solution fields: [disp(dim)]
      */
     static inline
     void deviatoric(const pylith::fekernels::Tensor& tensor,
@@ -408,13 +392,10 @@ public:
     } // deviatoricStain
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate strain as a vector.
-     *
-     * Order of output components.
+    /** 计算应变向量化结果。
+     * 输出分量顺序：
      *   2D: xx, yy, zz, xy
      *   3D: xx, yy, zz, xy, yz, xz
-     *
-     * Solution fields: [disp(dim)]
      */
     static inline
     void strain_asVector(const StrainContext& context,
@@ -429,13 +410,10 @@ public:
     } // infinitesimalStrain_asVector
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate stress as a vector.
-     *
-     * Order of output components.
+    /** 计算应力向量化结果（调用应变 + 本构）。
+     * 输出分量顺序：
      *   2D: xx, yy, zz, xy
      *   3D: xx, yy, zz, xy, yz, xz
-     *
-     * Solution fields: [disp(dim)]
      */
     static inline
     void stress_asVector(const StrainContext& strainContext,
@@ -464,12 +442,7 @@ class pylith::fekernels::ElasticityPlaneStrain {
 public:
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate infinitesimal strain tensor for 2D plane strain elasticity.
-     *
-     * Order of output components is xx, xy, yx, yy.
-     *
-     * Solution fields: [disp(dim)]
-     */
+    /** 2D 平面应变的小应变张量。输出分量顺序：xx, xy, yx, yy（存储在 Tensor 顺序为 xx,yy,zz,xy,...）。*/
     static inline
     void infinitesimalStrain(const pylith::fekernels::Elasticity::StrainContext& context,
                              pylith::fekernels::Tensor* strain) {
@@ -490,14 +463,7 @@ public:
     } // infinitesimalStrain
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate vector with infinitesimal strain for 2D plane strain elasticity.
-     *
-     * ISA PetscPointFn*
-     *
-     * Order of output components is xx, yy, zz, xy.
-     *
-     * Solution fields: [disp(dim)]
-     */
+    /** 2D 平面应变：小应变向量（xx, yy, zz, xy），ISA PetscPointFn*。*/
     static inline
     void infinitesimalStrain_asVector(const PylithInt dim,
                                       const PylithInt numS,
@@ -527,11 +493,10 @@ public:
     } // infinitesimalStrain_asVector3D
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate traction vector from stress for 2D plane strain elasticity.
-     *
-     * @param[in] stress Stress tensor.
-     * @param[in] n Normal vector.
-     * @param[out] traction Traction vector.
+    /** 由应力与法向量计算牵引（2D 平面应变）。
+     * @param[in] stress 应力张量
+     * @param[in] n 法向
+     * @param[out] traction 牵引
      */
     static inline
     void traction(const pylith::fekernels::Tensor& stress,
@@ -552,10 +517,7 @@ class pylith::fekernels::Elasticity3D {
 public:
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate infinitesimal strain for 3D elasticity.
-     *
-     * Order of output components is xx, yy, zz, xy, yz, xz.
-     */
+    /** 3D 小应变张量，输出分量顺序 xx, yy, zz, xy, yz, xz。*/
     static inline
     void infinitesimalStrain(const pylith::fekernels::Elasticity::StrainContext& context,
                              pylith::fekernels::Tensor* strain) {
@@ -575,14 +537,7 @@ public:
     } // infinitesimalStrain
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate vector with infinitesimal strain for 3D elasticity.
-     *
-     * ISA PetscPointFn*
-     *
-     * Order of output components is xx, yy, zz, xy, yz, xz.
-     *
-     * Solution fields: [disp(dim)]
-     */
+    /** 3D 小应变向量（xx, yy, zz, xy, yz, xz），ISA PetscPointFn*。*/
     static inline
     void infinitesimalStrain_asVector(const PylithInt dim,
                                       const PylithInt numS,
@@ -612,11 +567,10 @@ public:
     } // infinitesimalStrain_asVector
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate traction vector from stress for 3D elasticity.
-     *
-     * @param[in] stress Stress tensor.
-     * @param[in] n Normal vector.
-     * @param[out] traction Traction vector.
+    /** 由应力与法向量计算牵引（3D）。
+     * @param[in] stress 应力张量
+     * @param[in] n 法向
+     * @param[out] traction 牵引
      */
     static inline
     void traction(const pylith::fekernels::Tensor& stress,

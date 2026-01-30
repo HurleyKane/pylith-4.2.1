@@ -31,7 +31,7 @@
 #include "pylith/utils/arrayfwd.hh"
 %}
 
-%include "exception.i"
+%include "exception.i" // 把C++异常转换为Python异常
 %exception {
   try {
     $action
@@ -41,20 +41,20 @@
  } // exception
 
 %include "typemaps.i"
-%include "../include/scalartypemaps.i"
+%include "../include/scalartypemaps.i" // 家宅类型映射规则，把C/C++基本类型映射到python
 
 // Numpy interface stuff
 %{
-#define SWIG_FILE_WITH_INIT
+#define SWIG_FILE_WITH_INIT // 使接口可以收发numpy数组
 %}
 %include "../include/numpy.i"
 %init %{
 import_array();
 %}
 
-// Interfaces
+// Interfaces, 引入swig接口
 %include "../utils/PyreComponent.i"
-%include "../problems/Physics.i"
+%include "../problems/Physics.i"  // 把相关材料类接口导出到pyhon
 
 %include "Material.i"
 %include "Elasticity.i"

@@ -12,36 +12,33 @@
 #pragma once
 
 /*
- * Kernels for linear Generalized Maxwell viscoelastic 3 Maxwell elements.
+ * 广义 Maxwell（三支路）线性黏弹核函数。
  *
- * Solution fields: [disp(dim), ...]
+ * 解场： [disp(dim), ...]
  *
- * Isotropic, linear Generalized Maxwell viscoelastic plane strain without reference stress/strain.
- * Auxiliary fields:
+ * 等方各向同性线性广义 Maxwell 黏弹，平面应变，无参考应力/应变。辅助场：
  * - 0: density(1)
- * - 1: body_force(dim,optional)
- * - 2: gravity_field (dim, optional)
- * - 3: reference_stress(optional) (stress_xx, stress_yy, stress_zz, stress_xy)
- *     2D: 4 components (stress_xx, stress_yy, stress_zz, stress_xy)
- *     3D: 6 components (stress_xx, stress_yy, stress_zz, stress_xy, stress_yz, stress_xz)
- * - 4: reference_strain(optional) (strain_xx, strain_yy, strain_zz, strain_xy)
- *     2D: 4 components (strain_xx, strain_yy, strain_zz, strain_xy)
- *     3D: 6 components (strain_xx, strain_yy, strain_zz, strain_xy, strain_yz, strain_xz)
+ * - 1: body_force(dim，可选)
+ * - 2: gravity_field(dim，可选)
+ * - 3: reference_stress(可选)
+ *     2D: 4 分量 (stress_xx, stress_yy, stress_zz, stress_xy)
+ *     3D: 6 分量 (stress_xx, stress_yy, stress_zz, stress_xy, stress_yz, stress_xz)
+ * - 4: reference_strain(可选)
+ *     2D: 4 分量 (strain_xx, strain_yy, strain_zz, strain_xy)
+ *     3D: 6 分量 (strain_xx, strain_yy, strain_zz, strain_xy, strain_yz, strain_xz)
  * - 5: shear_modulus(1)
  * - 6: bulk_modulus(1)
  * - 7: maxwell_time(3) (maxwell_time_1, maxwell_time_2, maxwell_time_3)
  * - 8: shear_modulus_ratio(3) (shear_modulus_ratio_1, shear_modulus_ratio_2, shear_modulus_ratio_3)
  * - 9: viscous_strain
- *     2D: 3*4 components (strain1_xx, strain1_yy, strain1_zz, strain1_xy, ...)
- *     3D: 3*6 components (strain1_xx, strain1_yy, strain1_zz, strain1_xy, strain1_yz, strain1_xz, ...)
+ *     2D: 3*4 分量 (strain1_xx, strain1_yy, strain1_zz, strain1_xy, ...)
+ *     3D: 3*6 分量 (strain1_xx, strain1_yy, strain1_zz, strain1_xy, strain1_yz, strain1_xz, ...)
  * - 10: total_strain
- *     2D: 4 components (strain_xx, strain_yy, strain_zz, strain_xy)
- *     3D: 6 components (strain_xx, strain_yy, strain_zz, strain_xy, strain_yz, strain_xz)
+ *     2D: 4 分量 (strain_xx, strain_yy, strain_zz, strain_xy)
+ *     3D: 6 分量 (strain_xx, strain_yy, strain_zz, strain_xy, strain_yz, strain_xz)
  *
- * The elasticity subfields come first (with required ones before optional ones) followed by the rheology subfields
- * (optional ones before required ones). The rheology fields have required fields last because we index from the back.
- *
- * Viscous strain must be before total strain, because viscous strain at t+dt depends on total strain at t.
+ * 弹性子场在前（必需在可选之前），流变子场在后（可选在必需之前）；流变必需项放在末尾，方便从后往前索引。
+ * 黏性应变必须位于 total_strain 之前，因为 t+dt 的黏性应变依赖 t 时刻的 total_strain。
  *
  * \int_V \vec{\phi}_u \cdot \left( \rho \frac{\partial \vec{v}(t)}{\partial t} \right) \, dV =
  *   \int_V \vec{\phi}_u \cdot \vec{f}(t) - \nabla \vec{\phi}_u : \tensor{\sigma}(\vec{u}) \, dV +
@@ -49,26 +46,25 @@
  *
  * =====================================================================================================================
  *
- * Kernel interface.
- *
- * @param[in] dim Spatial dimension.
- * @param[in] numS Number of registered subfields in solution field.
- * @param[in] numA Number of registered subfields in auxiliary field.
- * @param[in] sOff Offset of registered subfields in solution field [numS].
- * @param[in] sOff_x Offset of registered subfields in gradient of the solution field [numS].
- * @param[in] s Solution field with all subfields.
- * @param[in] s_t Time derivative of solution field.
- * @param[in] s_x Gradient of solution field.
- * @param[in] aOff Offset of registered subfields in auxiliary field [numA]
- * @param[in] aOff_x Offset of registered subfields in gradient of auxiliary field [numA]
- * @param[in] a Auxiliary field with all subfields.
- * @param[in] a_t Time derivative of auxiliary field.
- * @param[in] a_x Gradient of auxiliary field.
- * @param[in] t Time for residual evaluation.
- * @param[in] x Coordinates of point evaluation.
- * @param[in] numConstants Number of registered constants.
- * @param[in] constants Array of registered constants.
- * @param[out] f0 [dim].
+ * 核接口参数说明：
+ * @param[in] dim 空间维度
+ * @param[in] numS 解场已注册子场数量
+ * @param[in] numA 辅助场已注册子场数量
+ * @param[in] sOff 解场各子场偏移 [numS]
+ * @param[in] sOff_x 解场梯度各子场偏移 [numS]
+ * @param[in] s 解场所有子场的值
+ * @param[in] s_t 解场时间导数
+ * @param[in] s_x 解场梯度
+ * @param[in] aOff 辅助场各子场偏移 [numA]
+ * @param[in] aOff_x 辅助场梯度各子场偏移 [numA]
+ * @param[in] a 辅助场所有子场的值
+ * @param[in] a_t 辅助场时间导数
+ * @param[in] a_x 辅助场梯度
+ * @param[in] t 残差评估时间
+ * @param[in] x 积分点坐标
+ * @param[in] numConstants 常量数量
+ * @param[in] constants 常量数组
+ * @param[out] f0 体力项（维度为 dim）
  */
 
 #include "pylith/fekernels/fekernelsfwd.hh" // forward declarations
@@ -113,23 +109,23 @@ public:
     // --------------------------------------------------------------------------------------------
     static inline
     void setContext(Context* context,
-                    const PylithInt dim,
-                    const PylithInt numS,
-                    const PylithInt numA,
-                    const PylithInt sOff[],
-                    const PylithInt sOff_x[],
-                    const PylithScalar s[],
-                    const PylithScalar s_t[],
-                    const PylithScalar s_x[],
-                    const PylithInt aOff[],
-                    const PylithInt aOff_x[],
-                    const PylithScalar a[],
-                    const PylithScalar a_t[],
-                    const PylithScalar a_x[],
-                    const PylithReal t,
-                    const PylithScalar x[],
-                    const PylithInt numConstants,
-                    const PylithScalar constants[],
+                    const PylithInt dim, // 空间维度
+                    const PylithInt numS, // 解场已注册子场数量
+                    const PylithInt numA, // 辅助场已注册子场数量
+                    const PylithInt sOff[], // 解场各子场的偏移
+                    const PylithInt sOff_x[], // 解场梯度各子场的偏移
+                    const PylithScalar s[], // 解场数值
+                    const PylithScalar s_t[], // 解场时间导数
+                    const PylithScalar s_x[], // 解场梯度
+                    const PylithInt aOff[], // 辅助场各子场的偏移
+                    const PylithInt aOff_x[], // 辅助场梯度各子场的偏移
+                    const PylithScalar a[], // 辅助场数值
+                    const PylithScalar a_t[], // 辅助场时间导数
+                    const PylithScalar a_x[], // 辅助场梯度
+                    const PylithReal t, // 残差评估时间
+                    const PylithScalar x[], // 评估点坐标
+                    const PylithInt numConstants, // 常量数量
+                    const PylithScalar constants[], // 常量数组（dt 存放于此）
                     const pylith::fekernels::TensorOps& tensorOps) {
         assert(context);
 
@@ -168,23 +164,23 @@ public:
     // --------------------------------------------------------------------------------------------
     static inline
     void setContext_refState(Context* context,
-                             const PylithInt dim,
-                             const PylithInt numS,
-                             const PylithInt numA,
-                             const PylithInt sOff[],
-                             const PylithInt sOff_x[],
-                             const PylithScalar s[],
-                             const PylithScalar s_t[],
-                             const PylithScalar s_x[],
-                             const PylithInt aOff[],
-                             const PylithInt aOff_x[],
-                             const PylithScalar a[],
-                             const PylithScalar a_t[],
-                             const PylithScalar a_x[],
-                             const PylithReal t,
-                             const PylithScalar x[],
-                             const PylithInt numConstants,
-                             const PylithScalar constants[],
+                             const PylithInt dim, // 空间维度
+                             const PylithInt numS, // 解场已注册子场数量
+                             const PylithInt numA, // 辅助场已注册子场数量
+                             const PylithInt sOff[], // 解场各子场的偏移
+                             const PylithInt sOff_x[], // 解场梯度各子场的偏移
+                             const PylithScalar s[], // 解场数值
+                             const PylithScalar s_t[], // 解场时间导数
+                             const PylithScalar s_x[], // 解场梯度
+                             const PylithInt aOff[], // 辅助场各子场的偏移
+                             const PylithInt aOff_x[], // 辅助场梯度各子场的偏移
+                             const PylithScalar a[], // 辅助场数值
+                             const PylithScalar a_t[], // 辅助场时间导数
+                             const PylithScalar a_x[], // 辅助场梯度
+                             const PylithReal t, // 残差评估时间
+                             const PylithScalar x[], // 评估点坐标
+                             const PylithInt numConstants, // 常量数量
+                             const PylithScalar constants[], // 常量数组（dt 存放于此）
                              const pylith::fekernels::TensorOps& tensorOps) {
         assert(context);
 
@@ -227,10 +223,9 @@ public:
     } // createContext
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate viscous strain as a vector.
+    /** 计算黏性应变并以向量形式返回。
      *
-     * Use in output of viscous strain.
-     *
+     * 用于输出黏性应变。
      */
     static inline
     void viscousStrain_asVector(const pylith::fekernels::Elasticity::StrainContext& strainContext,
@@ -258,10 +253,9 @@ public:
     }
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate Cauchy stress WITHOUT a reference stress and strain.
+    /** 计算 Cauchy 应力（无参考应力/应变）。
      *
-     * ISA pylith::fekernels::Elasticity::stressfn_type
-     *
+     * 类型兼容 pylith::fekernels::Elasticity::stressfn_type。
      */
     static inline
     void cauchyStress(void* rheologyContext,
@@ -292,12 +286,10 @@ public:
     } // cauchyStress
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate Cauchy stress WITH a reference stress/strain.
+    /** 计算 Cauchy 应力（包含参考应力/应变）。
      *
-     * ISA pylith::fekernels::Elasticity::stressfn_type
-     *
-     * Auxiliary fields: [..., reference_stress(4), reference_strain(4), shear_modulus(1), bulk_modulus(1),
-     *                   maxwell_time(1), viscous_strain(4), total_strain(4)]
+     * 类型兼容 pylith::fekernels::Elasticity::stressfn_type。
+     * 辅助场需包含 reference_stress/reference_strain 及本构参数与状态量。
      */
     static inline
     void cauchyStress_refState(void* rheologyContext,
@@ -331,10 +323,9 @@ public:
     } // cauchyStress_refState
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate Cauchy stress WITHOUT a reference stress and strain using current state variables.
+    /** 使用当前状态变量，计算 Cauchy 应力（无参考态）。
      *
-     * ISA pylith::fekernels::Elasticity::stressfn_type
-     *
+     * 类型兼容 pylith::fekernels::Elasticity::stressfn_type。
      */
     static inline
     void cauchyStress_stateVars(void* rheologyContext,
@@ -357,10 +348,9 @@ public:
     } // cauchyStress_stateVars
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate Cauchy stress WITH a reference stress/strain using current state variables.
+    /** 使用当前状态变量，计算 Cauchy 应力（有参考态）。
      *
-     * ISA pylith::fekernels::Elasticity::stressfn_type
-     *
+     * 类型兼容 pylith::fekernels::Elasticity::stressfn_type。
      */
     static inline
     void cauchyStress_refState_stateVars(void* rheologyContext,
@@ -398,8 +388,7 @@ public:
 private:
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate deviatoric stress WITHOUT reference stress and strain.
-     */
+    /** 计算偏应力（无参考态）。*/
     static inline
     void _deviatoricStress(const PylithReal shearModulus,
                            const PylithReal shearModulusRatio[],
@@ -447,8 +436,7 @@ private:
     } // deviatoricStress
 
     // --------------------------------------------------------------------------------------------
-    /** Calculate deviatoric stress WITH reference stress and strain.
-     */
+    /** 计算偏应力（有参考态）。*/
     static inline
     void _deviatoricStress_refState(const PylithReal shearModulus,
                                     const PylithReal shearModulusRatio[],
@@ -561,12 +549,8 @@ public:
     }
 
     // ------------------------------------------------------------------------------------------------
-    /** f1 entry function for isotropic linear generalized Maxwell plane strain with infinitesimal
-     * strain WITH reference stress and reference strain.
-     *
-     * Solution fields: [disp(dim), ...]
-     * Auxiliary fields: [..., reference_stress(4), reference_strain(4), shear_modulus(1), bulk_modulus(1),
-     *                    maxwell_time(3), shear_modulus_ratio(3), total_strain(4), viscous_strain(12)]
+    /** 平面应变情况下，含参考态的广义 Maxwell 模型 f1 入口（微小应变）。
+     * 解场：位移等；辅助场需包含参考应力/应变、剪切/体积模量、maxwell_time、shear_modulus_ratio、total/viscous strain。
      */
     static inline
     void f1v_infinitesimalStrain_refState(const PylithInt dim,
@@ -606,11 +590,8 @@ public:
     }
 
     // --------------------------------------------------------------------------------------------
-    /** Jf3_vu entry function for 2-D plane strain isotropic linear generalized Maxwell viscoelasticity.
-     *
-     * Solution fields: [...]
-     * Auxiliary fields: [..., shear_modulus(1), bulk_modulus(1), maxwell_time(3), shear_modulus_ratio(3),
-     *                    total_strain(4), viscous_strain(12)]
+    /** 2D 平面应变下的 Jf3_vu 入口（广义 Maxwell）。
+     * 解场：位移等；辅助场：剪切/体积模量、maxwell_time、shear_modulus_ratio、total/viscous strain。
      */
     static inline
     void Jf3vu_infinitesimalStrain(const PylithInt dim,
